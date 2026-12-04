@@ -15,6 +15,55 @@ async function login(name,password){const email=name.includes('@')?name.trim().t
 async function check(){if(ls.getItem(KEY)){try{const {data,error}=await client.auth.getUser();if(error||!valid(data.user))throw Error();user=data.user;sync();return;}catch{clear();ls.removeItem(KEY);}}ls.setItem('adminPortal','false');ls.setItem('permisoDashboards','false');let d;try{d=JSON.parse(ls.getItem('sesionActiva')||'null')?.datos;}catch{}const n=ls.getItem('usuarioPortal');if(!n||d?.nombre!==n||(!operators.includes(n)&&!(ls.getItem('tipoUsuario')==='INVITADO'&&d?.tipo==='INVITADO')))clear();}
 function canAccess(path){if(path==='index.html'||!path)return true;if(path.startsWith('dashboard'))return privileged();if(isAdmin())return true;if(privileged())return path==='alertas de calidad.html';const n=ls.getItem('usuarioPortal');if(path==='alertas de calidad.html')return !!n;if(path==='auditoría recibo.html'||path==='incidencia en recibo.html')return operators.slice(0,4).includes(n);return false;}
 async function manageUsers(body){if(!isAdmin())throw Error('Acceso denegado');const {data,error}=await client.functions.invoke('uxmal-admin-users',{body});if(error||!data?.ok)throw Error(data?.error||error?.message||'Operación fallida');return data;}
-async function render(html){await check();const path=decodeURIComponent(location.pathname.split('/').pop()||'index.html').toLowerCase();if(!canAccess(path)){location.replace('index.html');return;}document.open();document.write(html);document.close();window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});window.addEventListener('storage',e=>{if(e.key===KEY&&!ls.getItem(KEY))location.replace('index.html');});}
-window.UXAuth={client,profile,isAdmin,privileged,login,logout,manageUsers,render,canAccess};
+// Activate scripts in the existing document without rewriting the HTML.
+async function start() {
+    const reveal = () => document.getElementById('uxmal-auth-hide')?.remove();
+    try {
+        await Promise.race([
+            check(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo de espera de autenticación agotado")), 15000))
+        ]);
+        const path = decodeURIComponent(location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        if (!canAccess(path)) {
+            location.replace('index.html');
+            return;
+        }
+        if (document.readyState !== 'complete') {
+            await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+        }
+        for (const pending of document.querySelectorAll('script[data-uxmal-original-script]')) {
+            const script = document.createElement('script');
+            for (const attr of pending.attributes) {
+                if (attr.name !== 'type' && attr.name !== 'data-uxmal-original-script') {
+                    script.setAttribute(attr.name, attr.value);
+                }
+            }
+            const type = pending.dataset.uxmalOriginalScript;
+            if (type) script.type = type;
+            script.async = false;
+            if (script.src) {
+                await new Promise((resolve, reject) => {
+                    script.onload = resolve;
+                    script.onerror = () => reject(new Error('No se pudo cargar ' + script.src));
+                    pending.replaceWith(script);
+                });
+            } else {
+                script.textContent = pending.textContent;
+                pending.replaceWith(script);
+            }
+        }
+        document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+        window.dispatchEvent(new Event('load'));
+        reveal();
+        window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+        window.addEventListener('storage', event => {
+            if (event.key === KEY && !ls.getItem(KEY)) location.replace('index.html');
+        });
+    } catch (error) {
+        console.error(error);
+        document.body.textContent = 'No se pudo iniciar el portal. Verifica tu conexión y recarga la página.';
+        reveal();
+    }
+}
+window.UXAuth={client,profile,isAdmin,privileged,login,logout,manageUsers,start,canAccess};
 })();

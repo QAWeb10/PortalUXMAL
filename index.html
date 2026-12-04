@@ -8,16 +8,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script id="UXMAL-session-first-paint" type="application/x-uxmal-pending" data-uxmal-original-script="">
-(function(){
-  try {
-    var storedUser = localStorage.getItem("usuarioPortal");
-    if (storedUser && storedUser.trim()) {
-      document.documentElement.classList.add("UXMAL-session-pending");
-    }
-  } catch (e) { /* If storage is unavailable, leave the normal login visible. */ }
-})();
-</script>
+
 
 
 <title>PORTAL DE CALIDAD: Site UXMAL</title>
@@ -1742,7 +1733,7 @@ INGRESAR
       </div>
     </section>
 
-    <section class="home-section" id="homeAdminUsersSection" style="display:none">
+    <section class="home-section" id="homeAdminUsersSection" style="display: none">
 <div class="home-section-head"><div><div class="home-section-kicker">ADMINISTRACIÓN</div><h2>Gestión de usuarios</h2></div></div>
 <button id="btnPortalUsers" class="home-card" onclick="administrarUsuarios()"><span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v2"/></svg></span><span class="home-card-text"><span class="tituloBoton">Administración de usuarios</span><span class="subtituloBoton">Crear y gestionar visualizadores</span></span><span class="home-arrow">›</span></button>
 </section>
@@ -2856,10 +2847,6 @@ body{min-height:100vh!important;margin:0!important;padding:0!important;display:b
 #homeBox .home-grid-templates .home-arrow:after{content:" Abrir  →";font-size:11px!important;color:var(--UXMAL-orange)!important}
 #homeBox .home-grid-dashboards{gap:14px!important}
 #homeBox .home-grid-dashboards .home-card{min-height:90px!important;padding:13px!important;border-radius:17px!important}
-#homeBox .home-grid-dashboards .home-card.home-dashboard:last-child{background:var(--UXMAL-red)!important;border-color:var(--UXMAL-red)!important;color:#fff!important}
-#homeBox .home-grid-dashboards .home-card.home-dashboard:last-child .home-card-icon{background:rgba(255,255,255,.18)!important;color:#fff!important}
-#homeBox .home-grid-dashboards .home-card.home-dashboard:last-child .tituloBoton,#homeBox .home-grid-dashboards .home-card.home-dashboard:last-child .subtituloBoton,#homeBox .home-grid-dashboards .home-card.home-dashboard:last-child .home-arrow{color:#fff!important}
-#homeBox .home-grid-dashboards .home-card.home-dashboard:last-child .home-arrow{font-size:22px!important}
 #homeBox .home-section-dashboards{margin-top:0!important;margin-bottom:62px!important}
 #homeBox .home-section.home-section-data{width:100%!important;max-width:none!important;margin:0!important;padding:58px max(24px,calc((100% - 910px)/2)) 62px!important;background:radial-gradient(ellipse 430px 250px at 0% 25%,rgba(42,137,207,.58),transparent 74%),radial-gradient(ellipse 440px 250px at 100% 100%,rgba(166,81,70,.30),transparent 76%),linear-gradient(110deg,#1c4b7c,#1c3b62 58%,#273d5a)!important}
 #homeBox .home-section.home-section-data .home-section-kicker{color:#5cbcf3!important}
@@ -3018,6 +3005,10 @@ html.UXMAL-session-pending body:has(#loginBox:not(.hidden))::before,html.UXMAL-s
         padding: 24px 0 30px !important;
     }
 }
+#homeBox #homeAdminUsersSection[style*="display: none"],
+#homeBox .home-card[style*="display: none"] {
+    display: none !important;
+}
 #homeBox #homeAdminUsersSection h2{color:#17365e!important}
 #homeBox #btnPortalUsers{display:grid!important;grid-template-columns:44px minmax(0,1fr) 18px!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:84px!important;height:auto!important;padding:16px!important;border:1px solid #dce3eb!important;border-radius:13px!important;background:#fff!important;color:#142e49!important;text-align:left!important;box-shadow:none!important}
 #homeBox #btnPortalUsers .home-card-icon{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;border-radius:10px!important;background:#dce7f1!important;color:#254b70!important;margin:0!important}
@@ -3029,34 +3020,107 @@ html.UXMAL-session-pending body:has(#loginBox:not(.hidden))::before,html.UXMAL-s
 #homeBox #btnPortalUsers:focus-visible{outline:2px solid #426486!important;outline-offset:2px}
 </style>
 
+<style id="uxmal-compact-login-uniform-cards">
+/* Ajustes visuales del Home; no intervienen en la autenticación. */
+@media (min-width: 761px) {
+    body:has(#loginBox:not(.hidden)) {
+        justify-content: center !important;
+        padding: 24px 18px !important;
+    }
+    #loginBox.qa-glass-login {
+        width: min(420px, calc(100vw - 36px)) !important;
+        max-width: 420px !important;
+        margin: 12px auto !important;
+        padding: 24px 26px !important;
+    }
+    #loginBox .qa-login-heading {
+        margin-bottom: 14px !important;
+        padding-bottom: 12px !important;
+    }
+    #loginBox .login-subtitle { font-size: 14px !important; }
+    #loginBox .login-title { font-size: 23px !important; }
+    #loginBox .login-system { font-size: 15px !important; }
+    #loginBox .qa-field, #loginBox .qa-login-row .qa-field {
+        min-height: 44px !important;
+        margin-bottom: 10px !important;
+        padding: 0 12px !important;
+        border-radius: 10px !important;
+    }
+    #loginBox .qa-field input, #loginBox .qa-field select {
+        font-size: 14px !important;
+        padding: 9px 0 !important;
+    }
+    #loginBox .qa-field-icon { font-size: 18px !important; }
+    #loginBox .fila { gap: 12px !important; }
+    #loginBox .etiqueta { font-size: 10px !important; }
+    #loginBox .btn-login.qa-login-submit {
+        min-height: 46px !important;
+        font-size: 15px !important;
+        padding: 10px 14px !important;
+        border-radius: 10px !important;
+    }
+    #loginBox .card-visitante.qa-glass-visitor {
+        min-height: 56px !important;
+        margin-top: 12px !important;
+        padding: 9px 12px !important;
+    }
+    #loginBox .visitante-icono {
+        width: 36px !important;
+        height: 36px !important;
+        flex-basis: 36px !important;
+        font-size: 19px !important;
+    }
+    #loginBox .visitante-titulo { font-size: 14px !important; }
+    #loginBox .visitante-sub { font-size: 12px !important; }
+    body:has(#loginBox:not(.hidden)) .qa-floating-logo {
+        width: 54px !important;
+        height: 54px !important;
+        font-size: 24px !important;
+    }
+    #homeBox .home-grid-templates .home-card,
+    #homeBox .home-grid-dashboards .home-card,
+    #homeBox .home-section.home-section-data .home-grid-data .home-card {
+        box-sizing: border-box !important;
+        min-height: 110px !important;
+        height: 110px !important;
+        padding: 14px !important;
+        border-radius: 16px !important;
+        display: grid !important;
+        grid-template-columns: 42px minmax(0, 1fr) 14px !important;
+        align-items: center !important;
+        gap: 10px !important;
+    }
+    #homeBox .home-grid-templates .home-arrow {
+        position: static !important;
+        font-size: 25px !important;
+        color: #1676ca !important;
+    }
+    #homeBox .home-grid-templates .home-arrow:after { content: none !important; }
+    #homeBox .home-section.home-section-data .home-grid-data .home-card {
+        grid-template-columns: 42px minmax(0, 1fr) !important;
+    }
+}
+#homeBox #btnDashboardIncidencias {
+    background: #fff !important;
+    border-color: var(--UXMAL-line) !important;
+    color: var(--UXMAL-ink) !important;
+}
+#homeBox #btnDashboardIncidencias .home-card-icon {
+    background: #e2effb !important;
+    color: #173e68 !important;
+}
+#homeBox #btnDashboardIncidencias .tituloBoton { color: #102442 !important; }
+#homeBox #btnDashboardIncidencias .subtituloBoton { color: #687992 !important; }
+#homeBox #btnDashboardIncidencias .home-arrow { color: #1676ca !important; }
+</style>
+
 <script id="uxmal-auth-bootstrap">
-    (async function () {
-        try {
-            const page = document.documentElement.cloneNode(true);
-            for (const id of [
-                'uxmal-auth-hide',
-                'uxmal-auth-sdk',
-                'uxmal-auth-client',
-                'uxmal-auth-bootstrap'
-            ]) {
-                page.querySelector('#' + id)?.remove();
-            }
-            for (const script of page.querySelectorAll('script[data-uxmal-original-script]')) {
-                const originalType = script.getAttribute('data-uxmal-original-script');
-                script.removeAttribute('data-uxmal-original-script');
-                if (originalType) {
-                    script.setAttribute('type', originalType);
-                } else {
-                    script.removeAttribute('type');
-                }
-            }
-            await UXAuth.render('<!DOCTYPE html>\n' + page.outerHTML);
-        } catch (error) {
-            document.body.textContent = 'No se pudo cargar el portal. Recarga la página.';
-            document.documentElement.style.visibility = 'visible';
-            console.error(error);
-        }
-    })();
+    if (window.UXAuth) {
+        UXAuth.start();
+    } else {
+        document.body.textContent = "No se pudo cargar la autenticación. Verifica tu conexión y recarga la página.";
+        document.getElementById("uxmal-auth-hide")?.remove();
+    }
 </script>
 </body>
 </html>

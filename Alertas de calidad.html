@@ -4990,33 +4990,12 @@ body:has(.qa-creditos-unificados) footer:not(.qa-creditos-unificados){display:no
 
 
 <script id="uxmal-auth-bootstrap">
-    (async function () {
-        try {
-            const page = document.documentElement.cloneNode(true);
-            for (const id of [
-                'uxmal-auth-hide',
-                'uxmal-auth-sdk',
-                'uxmal-auth-client',
-                'uxmal-auth-bootstrap'
-            ]) {
-                page.querySelector('#' + id)?.remove();
-            }
-            for (const script of page.querySelectorAll('script[data-uxmal-original-script]')) {
-                const originalType = script.getAttribute('data-uxmal-original-script');
-                script.removeAttribute('data-uxmal-original-script');
-                if (originalType) {
-                    script.setAttribute('type', originalType);
-                } else {
-                    script.removeAttribute('type');
-                }
-            }
-            await UXAuth.render('<!DOCTYPE html>\n' + page.outerHTML);
-        } catch (error) {
-            document.body.textContent = 'No se pudo cargar el portal. Recarga la página.';
-            document.documentElement.style.visibility = 'visible';
-            console.error(error);
-        }
-    })();
+    if (window.UXAuth) {
+        UXAuth.start();
+    } else {
+        document.body.textContent = "No se pudo cargar la autenticación. Verifica tu conexión y recarga la página.";
+        document.getElementById("uxmal-auth-hide")?.remove();
+    }
 </script>
 </body>
 </html>
