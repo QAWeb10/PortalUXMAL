@@ -1744,7 +1744,7 @@ INGRESAR
 
     <section class="home-section" id="homeAdminUsersSection" style="display:none">
 <div class="home-section-head"><div><div class="home-section-kicker">ADMINISTRACIÓN</div><h2>Gestión de usuarios</h2></div></div>
-<button id="btnPortalUsers" class="home-card home-data" onclick="administrarUsuarios()"><span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v2"/></svg></span><span class="home-card-text"><span class="tituloBoton">Administración de usuarios</span><span class="subtituloBoton">Crear y gestionar visualizadores</span></span><span class="home-arrow">›</span></button>
+<button id="btnPortalUsers" class="home-card" onclick="administrarUsuarios()"><span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v2"/></svg></span><span class="home-card-text"><span class="tituloBoton">Administración de usuarios</span><span class="subtituloBoton">Crear y gestionar visualizadores</span></span><span class="home-arrow">›</span></button>
 </section>
 <div class="home-footer">Portal de Calidad · Site UXMAL</div>
 
@@ -2541,13 +2541,13 @@ body:has(#loginBox:not(.hidden)) .qa-floating-logo{background:linear-gradient(14
 #homeBox #btnDashboardDDSQAUXMAL .tituloBoton,#homeBox #btnDashboardDDSQAUXMAL .subtituloBoton,#homeBox #btnDashboardDDSQAUXMAL .home-arrow{color:#fff!important}
 #homeBox #btnDashboardDDSQAUXMAL:before{background:rgba(255,255,255,.16)!important}
 #homeBox #btnDashboardDDSQAUXMAL:after{color:#fff!important}
-#homeBox .home-section:last-of-type{position:relative!important;margin:0 calc((1120px - 100vw)/2) 0!important;padding:42px max(24px,calc((100vw - 1120px)/2)) 44px!important;background:linear-gradient(110deg,var(--UXMAL-blue),var(--UXMAL-navy) 55%,var(--UXMAL-burgundy))!important}
-#homeBox .home-section:last-of-type .home-section-kicker{color:var(--UXMAL-sky)!important}
-#homeBox .home-section:last-of-type h2{color:#fff!important}
-#homeBox .home-section:last-of-type .home-card{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.2)!important;box-shadow:none!important}
-#homeBox .home-section:last-of-type .home-card .tituloBoton,#homeBox .home-section:last-of-type .home-card .subtituloBoton{color:#fff!important}
-#homeBox .home-section:last-of-type .home-card:before{background:var(--UXMAL-orange)!important;border-radius:50%!important}
-#homeBox .home-section:last-of-type .home-card:after{color:var(--UXMAL-deep)!important}
+#homeBox .home-section.home-section-data{position:relative!important;margin:0 calc((1120px - 100vw)/2) 0!important;padding:42px max(24px,calc((100vw - 1120px)/2)) 44px!important;background:linear-gradient(110deg,var(--UXMAL-blue),var(--UXMAL-navy) 55%,var(--UXMAL-burgundy))!important}
+#homeBox .home-section.home-section-data .home-section-kicker{color:var(--UXMAL-sky)!important}
+#homeBox .home-section.home-section-data h2{color:#fff!important}
+#homeBox .home-section.home-section-data .home-card{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.2)!important;box-shadow:none!important}
+#homeBox .home-section.home-section-data .home-card .tituloBoton,#homeBox .home-section.home-section-data .home-card .subtituloBoton{color:#fff!important}
+#homeBox .home-section.home-section-data .home-card:before{background:var(--UXMAL-orange)!important;border-radius:50%!important}
+#homeBox .home-section.home-section-data .home-card:after{color:var(--UXMAL-deep)!important}
 #homeBox .home-footer{padding:20px max(24px,calc((100vw - 1120px)/2))!important;margin:0 calc((1120px - 100vw)/2)!important;background:var(--UXMAL-deep)!important;border-top:1px solid rgba(255,255,255,.12)!important}
 #homeBox .home-footer .btn-salir{background:transparent!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
 #homeBox .home-footer .btn-salir:hover{background:rgba(255,255,255,.1)!important;border-color:var(--UXMAL-sky)!important}
@@ -2565,7 +2565,7 @@ body:has(#loginBox:not(.hidden)) .qa-floating-logo{background:linear-gradient(14
  #homeBox .home-card{min-height:88px!important;padding:14px!important;grid-template-columns:42px minmax(0,1fr) 16px!important;border-radius:17px!important}
  #homeBox .home-card .tituloBoton{font-size:13px!important}
  #homeBox .home-card .subtituloBoton{font-size:11px!important}
- #homeBox .home-section:last-of-type{margin:0 -15px!important;padding:32px 15px 36px!important}
+ #homeBox .home-section.home-section-data{margin:0 -15px!important;padding:32px 15px 36px!important}
  #homeBox .home-footer{margin:0 -15px!important;padding:20px 15px!important}
 }
 
@@ -2751,7 +2751,7 @@ body:has(#loginBox:not(.hidden)) .qa-floating-logo{background:linear-gradient(14
 #homeBox .home-section-head:has(#tituloTemplates){padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
 #homeBox .home-section-head:has(#tituloTemplates) .home-section-kicker{color:var(--UXMAL-sky)!important}
 #homeBox .home-grid-templates .home-card{min-height:150px!important}
-#homeBox .home-section:last-of-type{
+#homeBox .home-section.home-section-data{
  margin:0 calc((1120px - 100vw)/2)!important;padding:42px max(24px,calc((100vw - 910px)/2)) 44px!important;
  background:linear-gradient(110deg,var(--UXMAL-blue),var(--UXMAL-navy) 55%,var(--UXMAL-burgundy))!important;
 }
@@ -2790,7 +2790,7 @@ body:has(#loginBox:not(.hidden)):after{content:none!important;display:none!impor
  #homeBox .home-user:before{width:27px!important;height:27px!important;flex-basis:27px!important}
  #homeBox .home-header-actions .home-logout{font-size:10px!important;padding:6px 9px!important}
  #homeBox .home-body{width:calc(100% - 28px)!important;margin:-60px auto 0!important;padding:0 0 28px!important}
- #homeBox .home-section:last-of-type{margin:0 -14px!important;padding:30px 14px!important}
+ #homeBox .home-section.home-section-data{margin:0 -14px!important;padding:30px 14px!important}
  #homeBox .home-footer{margin:0 -14px!important}
  body:has(#loginBox:not(.hidden)){background-attachment:scroll!important;background-position:center center!important}
 }
@@ -3005,7 +3005,19 @@ html.UXMAL-session-pending body:has(#loginBox:not(.hidden))::before,html.UXMAL-s
  <div class="viewerTable"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead><tbody id="viewerRows"></tbody></table></div>
 </dialog>
 <style>
-#homeBox #homeAdminUsersSection{background:#f0f4f9!important}
+#homeBox #homeAdminUsersSection {
+    box-sizing: border-box !important;
+    width: min(910px, calc(100% - 48px)) !important;
+    margin: 0 auto !important;
+    padding: 32px 0 40px !important;
+    background: transparent !important;
+}
+@media (max-width: 760px) {
+    #homeBox #homeAdminUsersSection {
+        width: calc(100% - 30px) !important;
+        padding: 24px 0 30px !important;
+    }
+}
 #homeBox #homeAdminUsersSection h2{color:#17365e!important}
 #homeBox #btnPortalUsers{display:grid!important;grid-template-columns:44px minmax(0,1fr) 18px!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:84px!important;height:auto!important;padding:16px!important;border:1px solid #dce3eb!important;border-radius:13px!important;background:#fff!important;color:#142e49!important;text-align:left!important;box-shadow:none!important}
 #homeBox #btnPortalUsers .home-card-icon{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;border-radius:10px!important;background:#dce7f1!important;color:#254b70!important;margin:0!important}
