@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="es">
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <meta charset="utf-8"/>
  <meta content="width=device-width,initial-scale=1" name="viewport"/>
  <title>
@@ -1156,7 +1155,7 @@ main > .sectionlabel:first-child { display:none; }
     <p id="qaNoticeText"></p>
     <div class="qa-notice-actions"><button type="button" id="qaNoticeCancel">Cancelar</button><button type="button" id="qaNoticeOk">Aceptar</button></div>
 </dialog>
- <script type="application/x-uxmal-pending" data-uxmal-original-script="">
+ <script>
   const initial = {
     "rows": [
         {
@@ -1283,7 +1282,7 @@ const metaMap = { E2:'tema', E4:'lider', G4:'unidad_negocios', E6:'responsable_c
 let baseline = [], baselineMeta = {}, ready = false, busy = false;
 async function request(query = '', method = 'GET', body, prefer = 'return=representation') {
     const response = await fetch(API + query, {
-        method, headers: { apikey: KEY, 'Content-Type':'application/json', Prefer:prefer },
+        method, signal: AbortSignal.timeout(15000), headers: { apikey: KEY, 'Content-Type':'application/json', Prefer:prefer },
         ...(body === undefined ? {} : {body:JSON.stringify(body)})
     });
     if (!response.ok) {
