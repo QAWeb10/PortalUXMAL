@@ -1640,7 +1640,7 @@ INGRESAR
           <span class="home-arrow">›</span>
         </button>
 
-        <button id="btnAuditoria" class="home-card home-auditoria" onclick="location.href='Auditoria recibo.html'">
+        <button id="btnAuditoria" class="home-card home-auditoria" onclick="location.href='Auditoría recibo.html'">
           <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 11l2 2 4-4"/></svg></span>
           <span class="home-card-text">
             <span class="tituloBoton">Sistema Auditorías</span>
@@ -1729,6 +1729,16 @@ INGRESAR
             <span class="tituloBoton">Excel Incidencias</span>
             <span class="subtituloBoton">Descargar base completa</span>
           </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="home-section" id="homeMasterPlanSection" style="display: none">
+      <div class="home-section-head"><div><div class="home-section-kicker">SEGUIMIENTO</div><h2>Controles internos</h2></div></div>
+      <div class="home-grid home-grid-dashboards">
+        <button id="btnMasterPlan" class="home-card home-dashboard" onclick="location.href='Master_Plan_Controles_Internos.html'">
+          <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l2 2 5-5M8 16h8"/></svg></span>
+          <span class="home-card-text"><span class="tituloBoton">Master Plan de Controles Internos</span><span class="subtituloBoton">Seguimiento de planes de acción</span></span><span class="home-arrow">›</span>
         </button>
       </div>
     </section>
@@ -2168,6 +2178,7 @@ if(seccionConcentrados) seccionConcentrados.style.display="none";
 const tituloTemplates = document.getElementById("tituloTemplates");
 if(tituloTemplates) tituloTemplates.style.display="block";
 
+document.getElementById("homeMasterPlanSection").style.display=UXAuth.privileged()?"block":"none";
 document.getElementById("homeAdminUsersSection").style.display=UXAuth.isAdmin()?"block":"none";
 if(info.admin){
   document.getElementById("tituloDashboards").style.display="block";
