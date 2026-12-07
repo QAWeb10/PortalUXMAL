@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
- <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="portal-auth.js"></script>
  <meta charset="utf-8"/>
  <meta content="width=device-width,initial-scale=1" name="viewport"/>
  <title>
@@ -1266,11 +1264,11 @@ const $ = id => document.getElementById(id);
 let rows = [], meta = structuredClone(initial.meta), admin = restoreAdmin(), filters = {}, editing = null, fc = null;
 const ADMIN_SESSION_KEY = 'ci_admin_session_v1';
 function restoreAdmin() {
-    try { return UXAuth.isAdmin() && sessionStorage.getItem('ci_admin_session_v1') === '1'; }
+    try { return sessionStorage.getItem('ci_admin_session_v1') === '1'; }
     catch { return false; }
 }
 function setAdmin(value) {
-    value = Boolean(value && UXAuth.isAdmin());
+    value = Boolean(value);
     admin = value;
     try {
         if (value) sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
@@ -1607,7 +1605,7 @@ function render() {
     const visible = visibleRows();
     $('count').textContent = `${visible.length} de ${rows.length} actividades`;
     $('mode').textContent = admin ? 'Administrador' : 'Consulta';
-    $('login').hidden = !UXAuth.isAdmin();
+    $('login').hidden = false;
     $('login').textContent = admin ? 'Cerrar sesión' : 'Administrador';
     $('add').hidden = !admin;
     $('export').hidden = !admin;
@@ -1700,7 +1698,7 @@ $('apply').onclick = () => { let cs = [...$('checks').querySelectorAll('input')]
 else
     filters[fc] = cs.filter(c => c.checked).map(c => c.value); $('filterDialog').close(); render(); };
 $('clear').onclick = () => { filters = {}; page=1; $('searchCards').value = ''; render(); };
-$('login').onclick = () => { if (!UXAuth.isAdmin() || !ready || busy) return; if (admin) {
+$('login').onclick = () => { if (!ready || busy) return; if (admin) {
     setAdmin(false);
     render();
 }
@@ -1709,7 +1707,7 @@ else {
     $('err').textContent = '';
     $('auth').showModal();
 } };
-$('authform').onsubmit = e => { e.preventDefault(); if (UXAuth.isAdmin() && $('pass').value === 'CI2026') {
+$('authform').onsubmit = e => { e.preventDefault(); if ($('pass').value === 'CI2026') {
     setAdmin(true);
     $('auth').close();
     render();
@@ -1789,8 +1787,5 @@ render();
 loadRemote();
 
  </script>
-<script>
-if (window.UXAuth) UXAuth.start();
-else { document.body.textContent = 'No se pudo cargar la autenticación del portal.'; document.getElementById('uxmal-auth-hide')?.remove(); }
-</script>
+
 </html>
