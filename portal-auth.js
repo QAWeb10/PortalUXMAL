@@ -42,11 +42,19 @@ async function start() {
             if (type) script.type = type;
             script.async = false;
             if (script.src) {
-                await new Promise((resolve, reject) => {
-                    script.onload = resolve;
-                    script.onerror = () => reject(new Error('No se pudo cargar ' + script.src));
-                    pending.replaceWith(script);
-                });
+                const optional = path === 'auditoría recibo.html' || path === 'auditoria recibo.html';
+                try {
+                    await new Promise((resolve, reject) => {
+                        const timeout = setTimeout(() => reject(new Error('Tiempo de espera: ' + script.src)), 10000);
+                        script.onload = () => { clearTimeout(timeout); resolve(); };
+                        script.onerror = () => { clearTimeout(timeout); reject(new Error('No se pudo cargar ' + script.src)); };
+                        pending.replaceWith(script);
+                    });
+                } catch (error) {
+                    if (!optional) throw error;
+                    script.remove();
+                    console.warn('Biblioteca de auditoría no disponible:', error);
+                }
             } else {
                 script.textContent = pending.textContent;
                 pending.replaceWith(script);
