@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="es">
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <meta charset="utf-8"/>
  <meta content="width=device-width,initial-scale=1" name="viewport"/>
  <title>
@@ -1156,7 +1155,7 @@ main > .sectionlabel:first-child { display:none; }
     <p id="qaNoticeText"></p>
     <div class="qa-notice-actions"><button type="button" id="qaNoticeCancel">Cancelar</button><button type="button" id="qaNoticeOk">Aceptar</button></div>
 </dialog>
- <script type="application/x-uxmal-pending" data-uxmal-original-script="">
+ <script>
   const initial = {
     "rows": [
         {
@@ -1280,28 +1279,52 @@ const KEY = 'sb_publishable_l5ePHIP97cfvmMIKQw9Ilg_7KnK94Ty';
 const META_ID = '00000000-0000-4000-8000-000000000001';
 const fieldsMap = { C:'owner', D:'tipo', E:'numero', F:'categoria', G:'area', H:'descripcion_hallazgo', I:'causa_raiz', J:'descripcion_actividades', K:'responsable', L:'fecha_inicio', M:'fecha_compromiso', EXT:'extension_fecha', N:'fecha_termino', U:'observaciones' };
 const metaMap = { E2:'tema', E4:'lider', G4:'unidad_negocios', E6:'responsable_calidad', G6:'gerente_site', E8:'fecha_elaboracion' };
-let baseline = [], baselineMeta = {}, ready = false, busy = false;
+let baseline = [], baselineMeta = {}, ready = false, busy = false, metaVersion = null;
 async function request(query = '', method = 'GET', body, prefer = 'return=representation') {
-    const response = await fetch(API + query, {
-        method, headers: { apikey: KEY, 'Content-Type':'application/json', Prefer:prefer },
-        ...(body === undefined ? {} : {body:JSON.stringify(body)})
-    });
-    if (!response.ok) {
-        const detail = await response.text();
-        throw new Error('HTTP ' + response.status + ': ' + detail);
+    const attempts = method === 'GET' ? 3 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch(API + query, {
+                method, signal: controller.signal, cache: 'no-store',
+                headers: {apikey: KEY, 'Content-Type':'application/json', Prefer:prefer},
+                ...(body === undefined ? {} : {body:JSON.stringify(body)})
+            });
+            if (!response.ok) {
+                const error = new Error('HTTP ' + response.status + ': ' + await response.text());
+                error.status = response.status;
+                throw error;
+            }
+            return response.status === 204 ? null : await response.json();
+        } catch (error) {
+            if (attempt + 1 === attempts || (error.status && error.status !== 429 && error.status < 500)) {
+                if (error.name === 'AbortError') throw new Error('Tiempo de conexión agotado (15 segundos por intento).');
+                throw error;
+            }
+        } finally { clearTimeout(timer); }
+        $('syncStatus').textContent = 'Reconectando… (' + (attempt + 2) + '/3)';
+        await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
     }
-    return response.status === 204 ? null : response.json();
 }
 function setBusy(value, message) {
     busy = value;
     $('syncStatus').textContent = message;
     $('syncStatus').disabled = value;
-    document.querySelector('main').inert = value;
     $('editor').inert = value;
-    $('login').disabled = value || !ready;
+    $('login').disabled = false;
+    $('add').disabled = value || !ready;
+    $('summary').querySelectorAll('input').forEach(el => el.disabled = value || !ready);
+}
+function versionQuery(id, version) {
+    return '?id=eq.' + encodeURIComponent(id) + '&updated_at=' + (version == null ? 'is.null' : 'eq.' + encodeURIComponent(version));
+}
+function requireChanged(result) {
+    if (!Array.isArray(result) || result.length !== 1) throw new Error('El registro cambió o fue eliminado en otro equipo. Actualiza antes de editar nuevamente.');
+    return result[0];
 }
 function decode(d, i) {
-    const r = { id:i+12, dbId:d.id, groups:{}, R:initial.rows[0].R };
+    const r = { id:i+12, dbId:d.id, version:d.updated_at, groups:{}, R:initial.rows[0].R };
     for (const [k,col] of Object.entries(fieldsMap)) r[k] = d[col] ?? '';
     r.O = Number(d.avance ?? 0)/100;
     r.P = Number(d.avance_planeado ?? 0)/100;
@@ -1322,7 +1345,8 @@ function encode(r) {
     return d;
 }
 async function loadRemote() {
-    if (busy) return;
+    if (busy || $('editor').open || $('qaNotice').open) return;
+    ready = false;
     setBusy(true,'Conectando…');
     try {
         const all = [];
@@ -1332,17 +1356,21 @@ async function loadRemote() {
             if (batch.length < 500) break;
         }
         const config = all.find(d => d.id === META_ID);
+        metaVersion = config ? {value:config.updated_at} : null;
         meta = structuredClone(initial.meta);
         if (config) for (const [k,col] of Object.entries(metaMap)) meta[k] = config[col] ?? '';
         rows = all.filter(d => d.id !== META_ID).map(decode);
         baseline = structuredClone(rows);
         baselineMeta = structuredClone(meta);
         ready = true;
-        render();
         setBusy(false,'En línea · Actualizar');
+        $('syncStatus').title = 'Actualizar desde Supabase';
+        render();
     } catch (error) {
-        ready = false; render();
+        ready = false;
         setBusy(false,'Sin conexión · Reintentar');
+        render();
+        $('syncStatus').title = error.message;
         console.error(error);
     }
 }
@@ -1444,23 +1472,25 @@ async function save() {
     setBusy(true,'Guardando…');
     try {
         const removed = baseline.filter(old => !rows.some(r => r.id === old.id));
-        for (const old of removed) await request('?id=eq.'+old.dbId,'DELETE');
+        for (const old of removed) requireChanged(await request(versionQuery(old.dbId, old.version),'DELETE'));
         for (const r of rows) {
             const old = baseline.find(x => x.id === r.id);
             if (old && JSON.stringify(old) === JSON.stringify(r)) continue;
             const payload = {...encode(r), updated_at:new Date().toISOString()};
             if (old) {
-                const changed = await request('?id=eq.'+old.dbId,'PATCH',payload);
-                if (!changed.length) throw new Error('Registro no encontrado');
+                const changed = requireChanged(await request(versionQuery(old.dbId, old.version),'PATCH',payload));
+                r.version = changed.updated_at;
             } else {
                 const created = await request('','POST',payload);
-                r.dbId = created[0].id;
+                r.dbId = requireChanged(created).id;
+                r.version = created[0].updated_at;
             }
         }
         if (JSON.stringify(meta) !== JSON.stringify(baselineMeta)) {
             const payload = {id:META_ID, updated_at:new Date().toISOString(), fecha_actualizacion:today()};
             for (const [k,col] of Object.entries(metaMap)) payload[col] = k === 'E8' ? meta[k] || null : meta[k];
-            await request('?on_conflict=id','POST',payload,'resolution=merge-duplicates,return=representation');
+            const saved = requireChanged(metaVersion ? await request(versionQuery(META_ID, metaVersion.value),'PATCH',payload) : await request('','POST',payload));
+            metaVersion = {value:saved.updated_at};
         }
         baseline = structuredClone(rows);
         baselineMeta = structuredClone(meta);
@@ -1479,7 +1509,7 @@ function summary() {
     let range = rows, n = k => range.filter(r => calc(r, 'Q') === k).length, c = n('Cerrado'), p = n('En Proceso'), a = n('Atrasado'), t = rows.length, perf = rows.map(r => calc(r, 'R')).filter(v => typeof v === 'number');
     let pct = v => Number.isFinite(v) ? (v * 100).toFixed(0) + '%' : '0%';
     let m = (k) => {
-        if (!admin) return esc(k === 'E8' ? formatDate(meta[k]) : meta[k]);
+        if (!admin || !ready || busy) return esc(k === 'E8' ? formatDate(meta[k]) : meta[k]);
         return `<input class="meta-input" data-meta="${k}" aria-label="${k}" type="${k === 'E8' ? 'date' : 'text'}" value="${esc(meta[k])}">`;
     };
     const info = [
@@ -1523,7 +1553,7 @@ function inlineCell(r, k, v) {
 }
 $('sheet').addEventListener('change', async e => {
     const input = e.target.closest('[data-inline]');
-    if (!admin || !input)
+    if (!admin || !ready || busy || !input)
         return;
     const k = input.dataset.inline, r = rows.find(x => x.id === Number(input.dataset.id));
     if (!r || !inlineFields.includes(k))
@@ -1608,6 +1638,7 @@ function render() {
     $('login').hidden = false;
     $('login').textContent = admin ? 'Cerrar sesión' : 'Administrador';
     $('add').hidden = !admin;
+    $('add').disabled = !ready || busy;
     $('export').hidden = !admin;
     $('clear').hidden = !Object.keys(filters).length && !$('searchCards').value;
     for (const [id,k,label] of [['stateCards','Q','Todos los estados'],['areaCards','G','Todas las áreas'],['ownerCards','K','Todos los responsables'],['companyCards','C','Todos los owners']]) {
@@ -1639,7 +1670,7 @@ function render() {
             <div class="item-progress"><small>Avance real</small><strong>${esc(display(r,'O'))}</strong><div class="progress-track"><span style="width:${progress}%"></span></div></div>
             <div class="item-evidence"><small>Evidencia SP</small>${evidenceMark(r)}</div>
             <div class="item-status"><span class="status-pill ${tone}">${esc(status)}</span><small>Desempeño ${esc(display(r,'R')||'—')}</small></div>
-            <div class="item-actions"><button data-detail-open="${r.id}" title="Ver detalle" aria-label="Ver detalle">›</button>${admin?`<button data-edit="${r.id}" title="Editar" aria-label="Editar">✎</button><button data-del="${r.id}" title="Eliminar" aria-label="Eliminar">×</button>`:''}</div>
+            <div class="item-actions"><button data-detail-open="${r.id}" title="Ver detalle" aria-label="Ver detalle">›</button>${admin && ready && !busy?`<button data-edit="${r.id}" title="Editar" aria-label="Editar">✎</button><button data-del="${r.id}" title="Eliminar" aria-label="Eliminar">×</button>`:''}</div>
         </article>`;
     };
     let content = '';
@@ -1648,7 +1679,7 @@ function render() {
     } else if (mode==='group') {
         content = [...new Set(subset.map(r=>r.E))].map(issue=>`<section class="issue-group"><h3>${esc(issue||'Sin Issue')} · ${sorted.filter(r=>r.E===issue).length} actividades</h3>${subset.filter(r=>r.E===issue).map(item).join('')}</section>`).join('');
     } else content = subset.map(item).join('');
-    $('sheet').innerHTML = content || '<div class="empty-state">No hay actividades que coincidan con la búsqueda.</div>';
+    $('sheet').innerHTML = content || '<div class="empty-state">' + (ready ? 'No hay actividades que coincidan con la búsqueda.' : 'Datos aún no confirmados. Usa Actualizar para consultar Supabase.') + '</div>';
 
 }
 $('summary').addEventListener('toggle', e => { if(e.target.matches('.plan-details')) planOpen = e.target.open; }, true);
@@ -1698,7 +1729,7 @@ $('apply').onclick = () => { let cs = [...$('checks').querySelectorAll('input')]
 else
     filters[fc] = cs.filter(c => c.checked).map(c => c.value); $('filterDialog').close(); render(); };
 $('clear').onclick = () => { filters = {}; page=1; $('searchCards').value = ''; render(); };
-$('login').onclick = () => { if (!ready || busy) return; if (admin) {
+$('login').onclick = () => { if (admin) {
     setAdmin(false);
     render();
 }
@@ -1742,7 +1773,7 @@ $('editform').onsubmit = async e => {
     if (r.EXT && !existing?.EXT && !await qaNotice('Confirmar extensión', 'La nueva fecha quedará bloqueada después de guardar y no podrá modificarse.', {confirmAction:true, action:'Confirmar extensión'})) return;
     const previous = rows;
     rows = existing ? rows.map(x => x.id === editing ? r : x) : [...rows, r];
-    if (!await save()) { rows = previous; return; }
+    if (!await save()) { rows = previous; $('editor').close(); render(); return; }
     $('editor').close();
     render();
     qaToast('Actividad guardada', 'Los cambios se guardaron correctamente.');
