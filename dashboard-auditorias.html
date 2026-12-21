@@ -4,7 +4,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js"></script>
+<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-unico-20261221"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1455,14 +1455,8 @@ header.qa-unified-header,header.appbar.qa-unified-header,#mainHeader.qa-unified-
 
 <script type="application/x-uxmal-pending" data-uxmal-original-script="">
 
-const SUPABASE_URL =
-  'https://gfjvrtimzymsdnrcrlmu.supabase.co';
-
-const SUPABASE_KEY =
-  'sb_publishable_rm15A8CIEQfkhWeeQlLOBQ_R1YOA9Cm';
-
 const sb =
-  UXAuth.client;
+  UXAuth.operaciones;
 
 let datos = [];
 let charts = {};

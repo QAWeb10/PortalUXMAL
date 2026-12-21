@@ -5,7 +5,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js"></script>
+<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-unico-20261221"></script>
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -2442,7 +2442,57 @@ header.qa-unified-header,header.appbar.qa-unified-header,#mainHeader.qa-unified-
 </div>
 </div>
 
-<div class="card semaforo-card">
+</section>
+<section class="transport-dashboard" id="transportDashboard">
+  <div class="transport-dashboard-topbar">
+    <h2 class="transport-section-heading">Dashboard de transporte</h2>
+    <div class="transport-topbar-actions">
+      <label class="transport-tipo-label" for="filtroTipoLineaTransporte">Tipo de línea</label>
+      <select id="filtroTipoLineaTransporte" class="transport-tipo-select" onchange="actualizarDashboardTransporte(datosFiltrados)">
+        <option value="TODOS" selected>TR1 + TR2</option>
+        <option value="TR1">Solo TR1</option>
+        <option value="TR2">Solo TR2</option>
+      </select>
+      <button type="button" class="transport-back-button" onclick="volverDashboardPrincipal()">← Volver al dashboard principal</button>
+    </div>
+  </div>
+  <div class="transport-kpis">
+    <div class="transport-kpi"><span>Hallazgos de transporte</span><strong id="transportKpiTotal">0</strong></div>
+    <div class="transport-kpi"><span>Áreas de detección</span><strong id="transportKpiAreas">0</strong></div>
+    <div class="transport-kpi"><span>Líneas transportistas</span><strong id="transportKpiLines">0</strong></div>
+    <div class="transport-kpi"><span>ECO repetidos</span><strong id="transportKpiDuplicates">0</strong></div>
+  </div>
+  <section class="charts-grid transport-section">
+    <div class="chart-card transport-main">
+      <div class="chart-title"><span class="dot"></span>Alertas por transportista <button class="transport-top-btn" onclick="abrirTransportistas()" title="Ver top 30" type="button">Top 30</button></div>
+      <div class="chart-wrap"><canvas id="grafTransportistas"></canvas></div>
+    </div>
+    <div class="chart-card transport-side">
+      <div class="chart-title"><span class="dot"></span>Principales desviaciones de transporte</div>
+      <div class="chart-wrap"><canvas id="grafDesviacionesTransporte"></canvas></div>
+    </div>
+  </section>
+  <div class="transport-charts">
+    <div class="chart-card transport-area">
+      <div class="chart-title"><span class="dot"></span>Hallazgos por área de detección</div>
+      <div class="chart-wrap"><canvas id="grafTransporteArea"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><span class="dot"></span>ECO repetidos</div>
+      <div class="chart-wrap"><canvas id="grafTransporteDuplicados"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><span class="dot"></span>Tendencia mensual</div>
+      <div class="chart-wrap"><canvas id="grafTransporteTendencia"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><span class="dot"></span>Distribución por criticidad</div>
+      <div class="chart-wrap"><canvas id="grafTransporteCriticidad"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<div class="qa-summary-pair"><div class="card semaforo-card">
 <div class="card-head">
 <div class="dot"></div>
 <h3>Semáforo de riesgo (Risk Score)</h3>
@@ -2496,62 +2546,7 @@ header.qa-unified-header,header.appbar.qa-unified-header,#mainHeader.qa-unified-
 </div>
 
 </div>
-</div>
-</section>
-<section class="transport-dashboard" id="transportDashboard">
-  <div class="transport-dashboard-topbar">
-    <h2 class="transport-section-heading">Dashboard de transporte</h2>
-    <div class="transport-topbar-actions">
-      <label class="transport-tipo-label" for="filtroTipoLineaTransporte">Tipo de línea</label>
-      <select id="filtroTipoLineaTransporte" class="transport-tipo-select" onchange="actualizarDashboardTransporte(datosFiltrados)">
-        <option value="TODOS" selected>TR1 + TR2</option>
-        <option value="TR1">Solo TR1</option>
-        <option value="TR2">Solo TR2</option>
-      </select>
-      <button type="button" class="transport-back-button" onclick="volverDashboardPrincipal()">← Volver al dashboard principal</button>
-    </div>
-  </div>
-  <div class="transport-kpis">
-    <div class="transport-kpi"><span>Hallazgos de transporte</span><strong id="transportKpiTotal">0</strong></div>
-    <div class="transport-kpi"><span>Áreas de detección</span><strong id="transportKpiAreas">0</strong></div>
-    <div class="transport-kpi"><span>Líneas transportistas</span><strong id="transportKpiLines">0</strong></div>
-    <div class="transport-kpi"><span>ECO repetidos</span><strong id="transportKpiDuplicates">0</strong></div>
-  </div>
-  <section class="charts-grid transport-section">
-    <div class="chart-card transport-main">
-      <div class="chart-title"><span class="dot"></span>Alertas por transportista <button class="transport-top-btn" onclick="abrirTransportistas()" title="Ver top 30" type="button">Top 30</button></div>
-      <div class="chart-wrap"><canvas id="grafTransportistas"></canvas></div>
-    </div>
-    <div class="chart-card transport-side">
-      <div class="chart-title"><span class="dot"></span>Principales desviaciones de transporte</div>
-      <div class="chart-wrap"><canvas id="grafDesviacionesTransporte"></canvas></div>
-    </div>
-  </section>
-  <div class="transport-charts">
-    <div class="chart-card transport-area">
-      <div class="chart-title"><span class="dot"></span>Hallazgos por área de detección</div>
-      <div class="chart-wrap"><canvas id="grafTransporteArea"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title"><span class="dot"></span>ECO repetidos</div>
-      <div class="chart-wrap"><canvas id="grafTransporteDuplicados"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title"><span class="dot"></span>Tendencia mensual</div>
-      <div class="chart-wrap"><canvas id="grafTransporteTendencia"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title"><span class="dot"></span>Distribución por criticidad</div>
-      <div class="chart-wrap"><canvas id="grafTransporteCriticidad"></canvas></div>
-    </div>
-  </div>
-</section>
-
-<div class="section-title">
-<div class="dot"></div>
-<h2>Indicadores principales</h2>
-</div>
-<section class="kpi-grid">
+</div><div class="card"><div class="card-head"><div class="dot"></div><h3>Indicadores principales</h3></div><div class="card-body"><section class="kpi-grid">
 <div class="kpi">
 <div class="kpi-label">
         Total alertas
@@ -2606,7 +2601,7 @@ header.qa-unified-header,header.appbar.qa-unified-header,#mainHeader.qa-unified-
         —
       </div>
 </div>
-</section>
+</section></div></div></div>
 
 <div class="section-title">
 <div class="dot"></div>
@@ -2774,7 +2769,7 @@ header.qa-unified-header,header.appbar.qa-unified-header,#mainHeader.qa-unified-
   ========================================================= */
 
   const supabaseClient =
-    UXAuth.client;
+    UXAuth.operaciones;
 
 
   const BRAND = "#A10A04";
@@ -7913,13 +7908,12 @@ body.qa-UXMAL-homologated :is(.heat-cell, .heatmap-weekdays div) {
 }
 </style>
 
-<style id="uxmal-visual-20261208">
-
+<style id="qa-alertas-compact-v2">
 html body.qa-UXMAL-homologated main.wrap > section.row-1 {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;align-items:start!important;}
 html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child {padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important;}
 html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child > .card-head {display:none!important;}
 html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child > .card-body {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:end!important;padding:6px 10px!important;overflow:visible!important;min-height:0!important;}
-html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid {grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:6px!important;}
+html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid {grid-template-columns:repeat(7,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:6px!important;}
 html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid > .field {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto 30px!important;gap:2px!important;}
 html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid > .field > label {grid-column:1!important;grid-row:1!important;font-size:10px!important;font-weight:400!important;text-transform:none!important;}
 html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid > .field > :is(input,.multi-select) {grid-column:1!important;grid-row:2!important;}
@@ -7935,14 +7929,13 @@ html body.qa-UXMAL-homologated main.wrap .semaforo-card .criticidad-card.mayor::
 html body.qa-UXMAL-homologated main.wrap .semaforo-card .criticidad-card.menor::before {background:#f5d477!important;}
 html body.qa-UXMAL-homologated main.wrap :is(h1,h2,h3,.chart-title,.evidencias-title,.criticidad-value,.kpi-value,.risk-score-inline-number) {font-weight:600!important;text-shadow:none!important;}
 html body.qa-UXMAL-homologated main.wrap :is(.kpi-label,.criticidad-label,.risk-score-inline-title,.risk-score-inline-status,.kpi-sub,th,td,label) {font-weight:400!important;text-shadow:none!important;letter-spacing:normal!important;text-transform:none!important;}
-html body.qa-UXMAL-homologated main.wrap .kpi-grid {grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important;}
+html body.qa-UXMAL-homologated main.wrap .kpi-grid {grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:10px!important;}
 html body.qa-UXMAL-homologated main.wrap .kpi {min-height:85px!important;padding:10px 12px!important;}
 html body.qa-UXMAL-homologated main.wrap .kpi-value {font-size:clamp(17px,1.7vw,27px)!important;overflow-wrap:anywhere;}
 html body.qa-UXMAL-homologated main.wrap .evidencias-count {background:#f5d477!important;color:#17283e!important;font-weight:600!important;text-shadow:none!important;}
 @media(max-width:1050px){html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child > .card-body {grid-template-columns:1fr!important;}html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;}html body.qa-UXMAL-homologated main.wrap .kpi-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;}}
 @media(max-width:600px){html body.qa-UXMAL-homologated main.wrap > section.row-1 > .card:first-child .card-body .filtros-grid,html body.qa-UXMAL-homologated main.wrap .semaforo-horizontal,html body.qa-UXMAL-homologated main.wrap .kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
-
-
+</style><style id="qa-alertas-summary-v3">
 html body main.wrap > .qa-summary-pair {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch;margin:10px 0 14px;min-width:0;}
 html body.modo-transporte main.wrap > .qa-summary-pair {display:none!important;}
 html body.qa-UXMAL-homologated main.wrap .qa-summary-pair > .card {min-width:0;min-height:0!important;height:auto!important;margin:0!important;display:flex;flex-direction:column;}
@@ -7960,8 +7953,7 @@ html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline-cir
 html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline-circle canvas {width:58px!important;height:58px!important;}
 @media(max-width:900px){html body main.wrap > .qa-summary-pair {grid-template-columns:minmax(0,1fr);}}
 @media(max-width:520px){html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
-
-
+</style><style id="qa-alertas-v4">
 html body #evidenciasCount {background:#f5d477!important;color:#17283e!important;-webkit-text-fill-color:#17283e!important;font-size:12px!important;font-weight:600!important;text-shadow:none!important;height:auto!important;padding:4px 9px!important;}
 html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline {display:flex!important;flex-direction:column!important;gap:2px!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important;}
 html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline-circle {width:112px!important;height:58px!important;}
@@ -7982,20 +7974,24 @@ html body.qa-UXMAL-homologated .heat-cell.heat-4 {background:#a10a04!important;c
 html body.qa-UXMAL-homologated .heat-cell {text-shadow:none!important;}
 html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .kpi-sub {font-size:11px!important;}
 html body.qa-UXMAL-homologated .evidencias-sub {font-size:12px!important;color:#e2e8f0!important;}
-
-
-html body.qa-UXMAL-homologated :is(.wrap,.page) :is(.chart-title,.chart-title h3,.kpi-label,.kpi-detail,.kpi-sub,.field label,.card-head h3,.btn){font-weight:500!important;letter-spacing:0!important;text-transform:none!important;text-shadow:none!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) :is(.kpi-value,.criticidad-value){font-weight:600!important;font-variant-numeric:tabular-nums;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) :is(.field input,.field select,.multi-select-box,.chart-mode select,.heatmap-month){background:#e2eaf0!important;color:#203448!important;border:1px solid #a9bac9!important;border-radius:7px!important;min-height:32px!important;height:32px!important;font-size:12px!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) .btn{min-height:32px!important;padding:6px 12px!important;border-radius:7px!important;white-space:nowrap!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) .btn-primary{background:#b9d5df!important;color:#17394b!important;border:1px solid #a0bdcc!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) .btn-secondary{background:#38556c!important;color:#fff!important;border:1px solid #7892a6!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) :is(.chart-card,.kpi,.card){border-radius:10px!important;min-width:0;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) :is(.chart-title,.chart-title h3){font-size:13px!important;color:#f1f5f9!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) .kpi-icon{display:none!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) .kpi{min-height:78px!important;padding:12px!important;}
-html body.qa-UXMAL-homologated :is(.wrap,.page) :is(.heatmap-expand,.chart-expand-btn){min-width:72px!important;width:auto!important;white-space:nowrap!important;background:#38556c!important;color:#fff!important;border:1px solid #7892a6!important;border-radius:7px!important;}
-html body.qa-UXMAL-homologated main.wrap .row-1{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;} html body.qa-UXMAL-homologated main.wrap .row-1>.card:first-child>.card-head{display:none!important;} html body.qa-UXMAL-homologated main.wrap .row-1>.card:first-child .card-body{padding:8px!important;} html body.qa-UXMAL-homologated main.wrap .filtros-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))!important;gap:8px!important;}
+</style><style>html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline-circle{position:relative!important;width:76px!important;height:76px!important}html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline-circle canvas{width:76px!important;height:76px!important}html body .risk-score-inline-center{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;transform:none!important}html body #riskScoreNumero{font-size:17px!important;transform:none!important}html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline{flex-direction:row!important;gap:8px!important}html body .multi-select-box span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html body .chart-wrap{min-width:0}html body .qa-summary-pair .card-head h3{font-size:13px!important}</style>
+<style id="uxmal-alertas-final-v3">
+html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .kpi :is(.kpi-label,.kpi-value,.kpi-sub){color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;background:transparent!important;text-shadow:none!important;opacity:1!important;}
+html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .kpi-label{font-size:12px!important;font-weight:500!important;text-transform:none!important;}
+html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .kpi::before{opacity:.75!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card :is(.risk-name,.risk-class,.risk-rank,.participacion-label,.participacion-value,.participacion-total){color:#e2e8f0!important;-webkit-text-fill-color:#e2e8f0!important;font-weight:500!important;text-shadow:none!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .risk-list{height:auto!important;min-height:0!important;gap:5px!important;overflow:visible!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .risk-item{grid-template-columns:30px minmax(0,1fr) auto!important;gap:8px!important;padding:8px!important;min-height:42px!important;border:1px solid #40566b!important;background:#1b3043!important;border-radius:7px!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .risk-name{font-size:12px!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .risk-class{font-size:11px!important;color:#b8cad9!important;-webkit-text-fill-color:#b8cad9!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .risk-criticality{font-size:10px!important;font-weight:500!important;background:#263d50!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;border-radius:5px;padding:4px 7px;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .risk-criticality[style*="#A10A04"]{background:#63343e!important;color:#ffd0d0!important;-webkit-text-fill-color:#ffd0d0!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .participacion-layout{grid-template-columns:minmax(100px,42%) minmax(0,1fr)!important;gap:16px!important;align-items:center!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .participacion-chart{height:160px!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .participacion-row{font-size:12px!important;font-weight:400!important;padding:4px 0!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .participacion-total{border-color:#506478!important;margin-top:4px!important;padding-top:8px!important;}
+html body.qa-UXMAL-homologated main.wrap .chart-card .chart-title{font-weight:500!important;text-transform:none!important;font-size:13px!important;}
+html body.qa-UXMAL-homologated main.wrap .qa-summary-pair .risk-score-inline-circle .risk-score-inline-center{inset:0!important;justify-content:center!important;align-items:center!important;}
 </style>
 </body>
 </html>

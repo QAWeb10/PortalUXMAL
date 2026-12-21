@@ -1,20 +1,106 @@
 (() => {
 'use strict';
-const KEY='portaluxmal-auth-v1', ADMIN='ccc41588-77d7-4c1b-ac6e-19648397dc36';
-const client=supabase.createClient('https://gfjvrtimzymsdnrcrlmu.supabase.co','sb_publishable_rm15A8CIEQfkhWeeQlLOBQ_R1YOA9Cm',{auth:{storageKey:KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-const ls=localStorage; let user=null;
-const operators=['ANGEL MORENO','ARIADNA ROSAS','EDUARDO NAVA','MANUEL CHAGALA','COORDINADOR A','COORDINADOR B','COORDINADOR C','COORDINADOR D'];
-const isAdmin=()=>user?.id===ADMIN&&user?.app_metadata?.portal_role==='admin';
-const privileged=()=>!!(isAdmin()||user?.app_metadata?.portal_role==='visualizador');
-function profile(){if(!privileged())return null;return {nombre:isAdmin()?'Felix Montoya':String(user.user_metadata?.nombre||user.email.split('@')[0].replace(/\./g,' ').toUpperCase()),admin:isAdmin(),rol:isAdmin()?'ADMIN':'VISUALIZADOR',cuadrilla:isAdmin()?'ADMIN':'VISUALIZADOR',area:'CALIDAD'};}
-function clear(){for(const k of ['usuarioPortal','adminPortal','permisoDashboards','sesionActiva','tipoUsuario'])ls.removeItem(k);user=null;}
-function valid(u){return u&&(!u.banned_until||Date.parse(u.banned_until)<=Date.now())&&((u.id===ADMIN&&u.app_metadata?.portal_role==='admin')||u.app_metadata?.portal_role==='visualizador');}
-function sync(){const p=profile();let old={};try{old=JSON.parse(ls.getItem('sesionActiva')||'{}').datos||{};}catch{}ls.setItem('usuarioPortal',p.nombre);ls.setItem('adminPortal',String(p.admin));ls.setItem('permisoDashboards','true');ls.removeItem('tipoUsuario');ls.setItem('sesionActiva',JSON.stringify({datos:{...p,turno:old.nombre===p.nombre?old.turno||'MIXTO':'MIXTO',fecha:old.nombre===p.nombre?old.fecha||'':new Date().toLocaleDateString('es-MX')},inicio:Date.now()}));}
+const KEY='portaluxmal-dashboards-auth-v2';
+const client=supabase.createClient('https://wpitemofrqzjcsetmmim.supabase.co','sb_publishable_lHlAJ8Q2lThBAd9oDy69cw_QkSTlJLu',{auth:{storageKey:KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const tables=Object.freeze({Reportes:'uxmal_reportes',Auditoria_Recibo:'uxmal_auditoria_recibo',Auditoria_Recibo_Borrador:'uxmal_auditoria_recibo_borrador',Auditoria_Recibo_Borrador_Bloques:'uxmal_auditoria_recibo_borrador_bloques',incidencias_recibo:'uxmal_incidencias_recibo'});
+const functions=Object.freeze({obtener_siguiente_consecutivo:'uxmal_obtener_siguiente_consecutivo',obtener_siguiente_consecutivo_incidencia:'uxmal_obtener_siguiente_consecutivo_incidencia',buscar_lpn_almacenaje:'uxmal_buscar_lpn_almacenaje',registrar_alerta:'uxmal_registrar_alerta'});
+const operaciones=Object.freeze({
+ from(name){if(!Object.hasOwn(tables,name))throw Error('Tabla no autorizada');return client.from(tables[name]);},
+ rpc(name,...args){if(!Object.hasOwn(functions,name))throw Error('Función no autorizada');return client.rpc(functions[name],...args);},
+ get storage(){return client.storage;}
+});
+const ls=localStorage;
+let user=null;
+function clear(){
+ for(const k of ['usuarioPortal','adminPortal','permisoDashboards','sesionActiva','tipoUsuario'])ls.removeItem(k);
+ user=null;
+}
+function profile(){return user?{...user}:null;}
+const isAdmin=()=>user?.rol==='ADMIN';
+const privileged=()=>!!user&&['ADMIN','VISUALIZADOR'].includes(user.rol);
+function sync(){
+ let old={};try{old=JSON.parse(ls.getItem('sesionActiva')||'{}').datos||{};}catch{}
+ ls.setItem('usuarioPortal',user.nombre);ls.setItem('adminPortal',String(isAdmin()));ls.setItem('permisoDashboards',String(privileged()));ls.removeItem('tipoUsuario');
+ ls.setItem('sesionActiva',JSON.stringify({datos:{...user,turno:old.nombre===user.nombre?old.turno||'MIXTO':'MIXTO',fecha:old.nombre===user.nombre?old.fecha||'':new Date().toLocaleDateString('es-MX')},inicio:Date.now()}));
+}
+async function obtenerPerfil(){
+ const {data,error}=await client.rpc('uxmal_perfil');
+ if(error||!data?.nombre||!data?.rol)throw Error('Usuario sin acceso a Uxmal');
+ user={...data,admin:data.rol==='ADMIN'};sync();return profile();
+}
+function loginEmail(name){
+ const n=String(name||'').trim().toLowerCase();
+ if(n.endsWith('@portaluxmal.example'))return n;
+ return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,60).replace(/\.+$/g,'')+'@portaluxmal.example';
+}
+function hexBytes(s){
+ if(typeof s!=='string'||s.length%2||!/^[0-9a-f]+$/i.test(s))throw Error('Desafío inválido');
+ return Uint8Array.from(s.match(/.{2}/g),x=>parseInt(x,16));
+}
+async function legacyProof(password,challenge){
+ if(!window.crypto?.subtle)throw Error('El portal necesita HTTPS para activar la contraseña anterior');
+ const subtle=window.crypto.subtle;
+ const iterations=Number(challenge.iterations);
+ if(!Number.isInteger(iterations)||iterations<1||iterations>400000)throw Error('Desafío inválido');
+ const base=await subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+ const key=await subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:hexBytes(challenge.salt),iterations},base,256);
+ const hmac=await subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const proof=await subtle.sign('HMAC',hmac,hexBytes(challenge.nonce));
+ return Array.from(new Uint8Array(proof),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function login(name,password){
+ const email=loginEmail(name);
+ if(!name||!password)throw Error('Completa usuario y contraseña');
+ let result=await client.auth.signInWithPassword({email,password});
+ if(result.error){
+   // Primera entrada de un usuario del padrón anterior: verificar la contraseña
+   // en SQL y convertirla a Auth nativo sin revelar los hashes.
+   const challenge=await client.rpc('uxmal_desafio_clave',{p_email:email});
+   if(challenge.error||!challenge.data)throw Error('No se pudo iniciar la activación');
+   const proof=await legacyProof(password,challenge.data);
+   const {data,error}=await client.rpc('uxmal_activar_clave',{p_email:email,p_password:password,p_nonce:challenge.data.nonce,p_proof:proof});
+   if(error||!data?.ok)throw Error(data?.error||'Usuario o contraseña incorrectos');
+   result=await client.auth.signInWithPassword({email,password});
+ }
+ if(result.error||!result.data?.user)throw Error(result.error?.message||'Acceso denegado');
+ try{
+  const p=await obtenerPerfil();
+  try{await client.rpc('uxmal_confirmar_login');}catch{}
+  return p;
+ }catch(e){await logout();throw e;}
+}
+async function check(){
+ const guest=ls.getItem('tipoUsuario')==='INVITADO';
+ if(guest){
+   let d;try{d=JSON.parse(ls.getItem('sesionActiva')||'null')?.datos;}catch{}
+   if(d?.tipo==='INVITADO'&&d.nombre===ls.getItem('usuarioPortal')){
+     // Un invitado no hereda una sesión Auth previa.
+     const session=await client.auth.getSession();
+     if(session.data?.session)await client.auth.signOut({scope:'local'});
+     ls.setItem('adminPortal','false');ls.setItem('permisoDashboards','false');user=null;return;
+   }
+ }
+ if(!ls.getItem(KEY)){clear();return;}
+ try{
+  const {data,error}=await client.auth.getUser();
+  if(error||!data?.user)throw Error('Sesión inválida');
+  await obtenerPerfil();
+ }catch{await logout();}
+}
 async function logout(){clear();try{await client.auth.signOut({scope:'local'});}finally{ls.removeItem(KEY);}}
-async function login(name,password){const email=name.includes('@')?name.trim().toLowerCase():name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,60).replace(/\.+$/g,'')+'@portaluxmal.example';const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!valid(data.user)){if(!error)await logout();throw Error('Acceso denegado');}user=data.user;sync();return profile();}
-async function check(){if(ls.getItem(KEY)){try{const {data,error}=await client.auth.getUser();if(error||!valid(data.user))throw Error();user=data.user;sync();return;}catch{clear();ls.removeItem(KEY);}}ls.setItem('adminPortal','false');ls.setItem('permisoDashboards','false');let d;try{d=JSON.parse(ls.getItem('sesionActiva')||'null')?.datos;}catch{}const n=ls.getItem('usuarioPortal');if(!n||d?.nombre!==n||(!operators.includes(n)&&!(ls.getItem('tipoUsuario')==='INVITADO'&&d?.tipo==='INVITADO')))clear();}
-function canAccess(path){if(path==='index.html'||!path)return true;if(path.startsWith('dashboard')||path==='master_plan_controles_internos.html')return privileged();if(isAdmin())return true;if(privileged())return path==='alertas de calidad.html';const n=ls.getItem('usuarioPortal');if(path==='alertas de calidad.html')return !!n;if(path==='auditoría recibo.html'||path==='auditoria recibo.html'||path==='incidencia en recibo.html')return operators.slice(0,4).includes(n);return false;}
-async function manageUsers(body){if(!isAdmin())throw Error('Acceso denegado');const {data,error}=await client.functions.invoke('uxmal-admin-users',{body});if(error||!data?.ok)throw Error(data?.error||error?.message||'Operación fallida');return data;}
+function canAccess(path){
+ if(path==='index.html'||!path)return true;
+ if(path.startsWith('dashboard')||path==='master_plan_controles_internos.html')return privileged();
+ if(path==='alertas de calidad.html')return !!user||ls.getItem('tipoUsuario')==='INVITADO';
+ if(path==='auditoría recibo.html'||path==='auditoria recibo.html'||path==='incidencia en recibo.html')return ['ADMIN','ANALISTA'].includes(user?.rol);
+ return false;
+}
+async function manageUsers(body){
+ if(!isAdmin())throw Error('Acceso denegado');
+ const {data,error}=await client.rpc('uxmal_admin_usuarios',{p_body:body});
+ if(error||!data?.ok)throw Error(data?.error||error?.message||'Operación fallida');
+ return data;
+}
 // Activate scripts in the existing document without rewriting the HTML.
 async function start() {
     const reveal = () => document.getElementById('uxmal-auth-hide')?.remove();
@@ -73,5 +159,5 @@ async function start() {
         reveal();
     }
 }
-window.UXAuth={client,profile,isAdmin,privileged,login,logout,manageUsers,start,canAccess};
+window.UXAuth={client,operaciones,profile,isAdmin,privileged,login,logout,manageUsers,start,canAccess};
 })();

@@ -4,7 +4,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js"></script>
+<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-unico-20261221"></script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
@@ -1900,7 +1900,7 @@ function cargarDashboardSeleccionado(){
   }
 }
 
-const supabaseClient = UXAuth.client;
+const supabaseClient = UXAuth.operaciones;
 
 const SESSION_TIME = 30 * 60 * 1000; // 30 min
 
@@ -3647,9 +3647,7 @@ const fechaActual =
  "-" +
  String(hoy.getFullYear()).slice(-2);
 
-const { data, error } = await supabaseClient
-  .from("Reportes")
-  .insert([{
+const {data,error}=await supabaseClient.rpc("registrar_alerta",{p_datos:{
 
     fecha:        fechaActual,
     fecha_hora_evento: new Date().toLocaleString("sv-SE"),
@@ -3708,42 +3706,15 @@ document.getElementById("tipoAmbiental")?.value || null,
 valor_ambiental:
 document.getElementById("valorAmbiental")?.value || null,
     imagenes: urlsImagenes
- }]).select();
-
-if(error || !data || !data.length){
-
+ }});
+if(error || !data?.folio){
   console.error(error);
-
-  toast(
-    "Error al guardar",
-    "err"
-  );
-
-  btn.disabled = false;
+  toast("Error al guardar: "+(error?.message||"Sin folio"),"err");
+  btn.disabled=false;
   return;
 }
-
-const consecutivo =
-data[0].consecutivo;
-
-folioGlobal =
-"AC-2627-" +
-String(consecutivo).padStart(3,'0');
-
-document.getElementById(
-  "folioBox"
-).innerText = folioGlobal;
-
-await supabaseClient
-  .from("Reportes")
-  .update({
-    folio: folioGlobal
-  })
-  .eq(
-    "consecutivo",
-    consecutivo
-  );
-
+folioGlobal=data.folio;
+document.getElementById("folioBox").innerText=folioGlobal;
   toast("Guardado: " + folioGlobal, "ok");
 
   await resetFormulario();
@@ -4562,6 +4533,7 @@ async function decidirRepetirTransporte(repetir){
   if(repetir) await usarDatosTransporteAnterior();
 }
 async function usarDatosTransporteAnterior(){
+  if(localStorage.getItem("tipoUsuario")==="INVITADO"){toast("Captura los datos del transporte manualmente","ok");return;}
   try{
     const { data, error } = await supabaseClient
       .from("Reportes")

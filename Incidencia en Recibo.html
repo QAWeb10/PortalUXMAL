@@ -4,7 +4,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js"></script>
+<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-unico-20261221"></script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2885,7 +2885,7 @@ if(!sesion){
 
 const usuarioQA = JSON.parse(sesion).datos;
 
-const supabaseClient = UXAuth.client;
+const supabaseClient = UXAuth.operaciones;
 
 let folioRI = "";
 let consecutivoRI = 0;
@@ -2905,34 +2905,14 @@ let paginaActual = 1;
 const registrosPorPagina = 20;
 
 async function generarFolioRI(){
-
-  const { data } = await supabaseClient
-  .from("incidencias_recibo")
-
-  .select("consecutivo")
-  .order("consecutivo",{ascending:false})
-  .limit(1);
-
-  let n = (data && data.length > 0)
-    ? Number(data[0].consecutivo) + 1
-    : 1;
-
-  return {
-    folio:`RI-2627-${String(n).padStart(3,'0')}`,
-    consecutivo:n
-  };
+  const {data,error}=await supabaseClient.rpc("obtener_siguiente_consecutivo_incidencia");
+  if(error)throw new Error(error.message||"No fue posible obtener el folio");
+  const n=Number(data);
+  if(!Number.isSafeInteger(n)||n<1)throw new Error("Consecutivo inválido");
+  return {folio:`RI-2627-${String(n).padStart(3,'0')}`,consecutivo:n};
 }
-
-(async()=>{
-  const f = await generarFolioRI();
-  folioRI = f.folio;
-  consecutivoRI = f.consecutivo;
-
-  document.getElementById("folioBox").innerText = folioRI;
-  
-document.getElementById("nombreUser").innerText = usuarioQA.nombre;
-
-})();
+document.getElementById("folioBox").innerText="Al guardar";
+document.getElementById("nombreUser").innerText=usuarioQA.nombre;
 
 function agregarCodigo(){
 
@@ -3290,9 +3270,11 @@ function obtenerCodigos(){
  return lista;
 }
 
+let uxmalGuardandoRI=false;
 async function guardar(){
-
-folioPDF = folioRI;
+ if(uxmalGuardandoRI)return;
+ uxmalGuardandoRI=true;
+ try{
 
  if(!cortina.value || !sto.value || !origen.value){
    alert("Completa datos");
@@ -3345,6 +3327,12 @@ for(const c of codigos){
   }
 }
 
+ // Reservar el folio únicamente una vez por intento válido.
+ const f=await generarFolioRI();
+ folioRI=f.folio;
+ consecutivoRI=f.consecutivo;
+ folioPDF=folioRI;
+ document.getElementById("folioBox").innerText=folioRI;
  let urls = [];
 
 for(let i = 0; i < fotosSeleccionadas.length; i++){
@@ -3399,8 +3387,13 @@ for(let i = 0; i < fotosSeleccionadas.length; i++){
 }
 
 alert("Incidencia guardada");
-
 location.reload();
+ }catch(error){
+  console.error(error);
+  alert("No se pudo guardar la incidencia: "+(error.message||error));
+ }finally{
+  uxmalGuardandoRI=false;
+ }
 }
 
 async function generarPDF(){

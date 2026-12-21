@@ -4,7 +4,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js"></script>
+<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-unico-20261221"></script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1763,14 +1763,14 @@ INGRESAR
 
 const personal = {
 
-"ANGEL MORENO": {cuadrilla:"C", area:"CALIDAD", pass:"AMG765"},
-"ARIADNA ROSAS": {cuadrilla:"D", area:"CALIDAD", pass:"Ari20"},
-"EDUARDO NAVA": {cuadrilla:"A", area:"CALIDAD", pass:"JNL789"},
-"MANUEL CHAGALA": {cuadrilla:"B", area:"CALIDAD", pass:"MCD607"},
-"COORDINADOR A": {cuadrilla:"A", area:"OPERACIONES", pass:"OPS123"},
-"COORDINADOR B": {cuadrilla:"B", area:"OPERACIONES", pass:"OPS123"},
-"COORDINADOR C": {cuadrilla:"C", area:"OPERACIONES", pass:"OPS123"},
-"COORDINADOR D": {cuadrilla:"D", area:"OPERACIONES", pass:"OPS123"},
+"ANGEL MORENO": {cuadrilla:"C", area:"CALIDAD"},
+"ARIADNA ROSAS": {cuadrilla:"D", area:"CALIDAD"},
+"EDUARDO NAVA": {cuadrilla:"A", area:"CALIDAD"},
+"MANUEL CHAGALA": {cuadrilla:"B", area:"CALIDAD"},
+"COORDINADOR A": {cuadrilla:"A", area:"OPERACIONES"},
+"COORDINADOR B": {cuadrilla:"B", area:"OPERACIONES"},
+"COORDINADOR C": {cuadrilla:"C", area:"OPERACIONES"},
+"COORDINADOR D": {cuadrilla:"D", area:"OPERACIONES"},
 };
 
 function cargarUsuarios(){
@@ -1987,25 +1987,14 @@ document.getElementById("password").value.trim();
 const turno =
 document.getElementById("turno").value;
 
-let user = personal[usuario];
-let remoto=false;
-if(!user){try{user=await UXAuth.login(usuario,password);usuario=user.nombre;remoto=true;}catch(e){user=null;}}
-
-if(user && (remoto || user.pass === password)){
-if(!remoto) await UXAuth.logout();
-
-if(!turno && !remoto){
-
-Swal.fire({
-  icon: 'warning',
-  title: 'Turno requerido',
-  text: 'Selecciona un turno para continuar',
-  confirmButtonText: 'Aceptar',
-  confirmButtonColor: '#A10A04'
-});
-return;
-
-}
+let user=null, errorAcceso="Usuario o contraseña incorrectos";
+try{user=await UXAuth.login(usuario,password);usuario=user.nombre;}catch(e){errorAcceso=e.message||errorAcceso;console.warn("Acceso no autorizado");}
+if(user){
+  if(!turno && !["ADMIN","VISUALIZADOR"].includes(user.rol)){
+    await UXAuth.logout();
+    Swal.fire({icon:'warning',title:'Turno requerido',text:'Selecciona un turno para continuar',confirmButtonColor:'#A10A04'});
+    return;
+  }
 
 localStorage.setItem(
 "usuarioPortal",
@@ -2046,7 +2035,7 @@ mostrarHome(usuario);
     Swal.fire({
         icon: 'error',
         title: 'Acceso denegado',
-        text: 'Usuario o contraseña incorrectos',
+        text: errorAcceso,
         confirmButtonText: 'Aceptar',
         confirmButtonColor: '#A10A04',
         background: '#ffffff',
@@ -2089,7 +2078,7 @@ async function administrarUsuarios(){
    }
    tr.append(td);rows.append(tr);
   }
-  status.textContent=filtered.length+' de '+users.length+' visualizadores';
+  status.textContent=filtered.length+' de '+users.length+' usuarios';
  }
  async function load(){
   status.textContent='Consultando usuarios…';create.disabled=true;rows.replaceChildren();
@@ -2102,7 +2091,11 @@ async function administrarUsuarios(){
   try{
    const body={action:accion,id:u?.id};
    if(['crear','editar'].includes(accion)){
-    const r=await ask({title:'Nombre del visualizador',input:'text',inputValue:u?.nombre||'',inputValidator:v=>v.trim().length<3||v.trim().length>100?'Escribe entre 3 y 100 caracteres':undefined});if(!r.isConfirmed)return;body.nombre=r.value;
+    const r=await ask({title:'Nombre del usuario',input:'text',inputValue:u?.nombre||'',inputValidator:v=>v.trim().length<3||v.trim().length>100?'Escribe entre 3 y 100 caracteres':undefined});if(!r.isConfirmed)return;body.nombre=r.value;
+   }
+   if(accion==='crear'){
+    const rr=await ask({title:'Rol del usuario',input:'select',inputOptions:{ANALISTA:'Analista',COORDINADOR:'Coordinador',HSE:'HS&E',VISUALIZADOR:'Visualizador'},inputValue:'VISUALIZADOR'});
+    if(!rr.isConfirmed)return;body.rol=rr.value;
    }
    if(['crear','restablecer'].includes(accion)){
     const r=await ask({title:'Contraseña nueva',input:'password',inputValidator:v=>v.length<16||v.length>72?'Usa entre 16 y 72 caracteres':undefined});if(!r.isConfirmed)return;body.password=r.value;
@@ -2137,7 +2130,7 @@ async function administrarUsuarios(){
 
 function mostrarHome(usuario){
 
-const info = UXAuth.profile() || personal[usuario];
+const info = UXAuth.profile();
 if(!info){
   document.getElementById("homeBox").classList.add("hidden");
   document.getElementById("loginBox").classList.remove("hidden");
@@ -2210,7 +2203,7 @@ if(info.rol === "VISUALIZADOR"){
   return;
 }
 
-if(usuario.startsWith("COORDINADOR") || usuario.startsWith("HS&E")){
+if(["COORDINADOR","HSE"].includes(info.rol)){
   document.getElementById("btnAlertas").style.display="block";
   return;
 }
@@ -2238,7 +2231,7 @@ function inicializarPortal(){
 
   let usuario = null;
   try { usuario = localStorage.getItem("usuarioPortal"); } catch (e) { usuario = null; }
-  if(usuario && (personal[usuario] || UXAuth.profile())){
+  if(usuario && UXAuth.profile()){
     mostrarHome(usuario);
   }else{
     document.getElementById("homeBox").classList.add("hidden");
@@ -2249,7 +2242,7 @@ function inicializarPortal(){
 
 inicializarPortal();
 
-const supabaseClient = UXAuth.client;
+const supabaseClient = UXAuth.operaciones;
 
 async function descargarExcelAlertas(){
  if(!UXAuth.isAdmin()) return;

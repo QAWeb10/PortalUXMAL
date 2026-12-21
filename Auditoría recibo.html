@@ -4,7 +4,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js"></script>
+<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-unico-20261221"></script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -3106,7 +3106,7 @@ th,td{border-color:#E4EBF1!important}
 
 <script type="application/x-uxmal-pending" data-uxmal-original-script="">
 
-const supabaseClient = UXAuth.client;
+const supabaseClient = UXAuth.operaciones;
 
 const TABLA = "Auditoria_Recibo";
 const BUCKET = "uxmal-evidencias-auditorias";
@@ -3177,7 +3177,7 @@ let tareasAuditoriaLpn = [];
 try{
   tareasAuditoriaLpn =
     JSON.parse(
-      localStorage.getItem("tareasAuditoriaLpn") || "[]"
+      localStorage.getItem("UXMAL_SMO_tareasAuditoriaLpn") || "[]"
     );
   if(!Array.isArray(tareasAuditoriaLpn)){
     tareasAuditoriaLpn = [];
@@ -3202,11 +3202,11 @@ let lpnAlmacenajeActual = null;
 
 let correccionAlmacenaje = "";
 
-const QA_DRAFT_DB_NAME = "QA_AuditoriaRecibo_Local";
+const QA_DRAFT_DB_NAME = "UXMAL_SMO_QA_AuditoriaRecibo_Local";
 const QA_DRAFT_DB_VERSION = 1;
 const QA_DRAFT_STORE = "archivos";
-const QA_DRAFT_STATE_KEY = "QA_AuditoriaRecibo_Estado";
-const QA_DRAFTS_STATE_KEY = "QA_AuditoriaRecibo_Auditorias";
+const QA_DRAFT_STATE_KEY = "UXMAL_SMO_QA_AuditoriaRecibo_Estado";
+const QA_DRAFTS_STATE_KEY = "UXMAL_SMO_QA_AuditoriaRecibo_Auditorias";
 
 let qaDraftDbPromise = null;
 let qaDraftRemoteTimer = null;
@@ -8704,8 +8704,10 @@ async function crearIncidenciaAutomaticaDesdeAuditoria(datosAuditoria){
   });
   if(existente)return {creada:false,folio:existente.folio,motivo:"YA_EXISTIA"};
 
-  const max=Number((existentes||[]).reduce((m,r)=>Math.max(m,Number(r?.consecutivo)||0),0));
-  const consecutivo=max+1;
+  const {data:nuevoConsecutivo,error:errorConsecutivo}=await supabaseClient.rpc("obtener_siguiente_consecutivo_incidencia");
+  if(errorConsecutivo)throw new Error("No fue posible obtener el folio de incidencia: "+errorConsecutivo.message);
+  const consecutivo=Number(nuevoConsecutivo);
+  if(!Number.isSafeInteger(consecutivo)||consecutivo<1)throw new Error("Consecutivo de incidencia inválido");
   const folioRI=`RI-2627-${String(consecutivo).padStart(3,"0")}`;
   const fotos=[...new Set([
     ...recolectarUrlsEvidencia(codigos),
@@ -9165,7 +9167,7 @@ function guardarTareaAuditoriaLpn(
   }
 
   localStorage.setItem(
-    "tareasAuditoriaLpn",
+    "UXMAL_SMO_tareasAuditoriaLpn",
     JSON.stringify(
       tareasAuditoriaLpn
     )
@@ -9193,7 +9195,7 @@ function completarTareaAuditoriaLpn(
     );
 
   localStorage.setItem(
-    "tareasAuditoriaLpn",
+    "UXMAL_SMO_tareasAuditoriaLpn",
     JSON.stringify(
       tareasAuditoriaLpn
     )
@@ -9293,7 +9295,7 @@ function eliminarTareaPendiente(index){
   tareasAuditoriaLpn.splice(index,1);
 
   localStorage.setItem(
-    "tareasAuditoriaLpn",
+    "UXMAL_SMO_tareasAuditoriaLpn",
     JSON.stringify(tareasAuditoriaLpn)
   );
 
