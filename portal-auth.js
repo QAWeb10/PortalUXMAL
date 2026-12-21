@@ -30,7 +30,8 @@ async function obtenerPerfil(){
 }
 function loginEmail(name){
  const n=String(name||'').trim().toLowerCase();
- if(n.endsWith('@portaluxmal.example'))return n;
+ // Respetar direcciones reales (incluido el administrador existente).
+ if(n.includes('@'))return n;
  return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,60).replace(/\.+$/g,'')+'@portaluxmal.example';
 }
 function hexBytes(s){
@@ -52,7 +53,7 @@ async function login(name,password){
  const email=loginEmail(name);
  if(!name||!password)throw Error('Completa usuario y contraseña');
  let result=await client.auth.signInWithPassword({email,password});
- if(result.error){
+ if(result.error && email.endsWith('@portaluxmal.example')){
    // Primera entrada de un usuario del padrón anterior: verificar la contraseña
    // en SQL y convertirla a Auth nativo sin revelar los hashes.
    const challenge=await client.rpc('uxmal_desafio_clave',{p_email:email});
