@@ -4,7 +4,7 @@
 <!-- Validación de sesión antes de ejecutar los scripts del sistema. -->
 <style id="uxmal-auth-hide">html { visibility: hidden; }</style>
 <script id="uxmal-auth-sdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="uxmal-auth-client" src="portal-auth.js?v=uxmal-admin-real-20261221"></script>
+<script id="uxmal-auth-client" src="portal-auth-uxmal-dashboards-20261222.js"></script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1958,17 +1958,17 @@ inicio:Date.now()
 };
 
 localStorage.setItem(
-"sesionActiva",
+"uxmal:sesionActiva",
 JSON.stringify(sesionActiva)
 );
 
 localStorage.setItem(
-"usuarioPortal",
+"uxmal:usuarioPortal",
 nombre
 );
 
 localStorage.setItem(
-"tipoUsuario",
+"uxmal:tipoUsuario",
 "INVITADO"
 );
 
@@ -1982,7 +1982,7 @@ let usuario =
 document.getElementById("usuario").value.trim();
 
 const password =
-document.getElementById("password").value.trim();
+document.getElementById("password").value;
 
 const turno =
 document.getElementById("turno").value;
@@ -1997,20 +1997,20 @@ if(user){
   }
 
 localStorage.setItem(
-"usuarioPortal",
+"uxmal:usuarioPortal",
 usuario
 );
 
 localStorage.setItem(
-"adminPortal",
+"uxmal:adminPortal",
 user.admin ? "true" : "false"
 );
 
 localStorage.setItem(
-"permisoDashboards",
+"uxmal:permisoDashboards",
 (user.admin || user.rol === "VISUALIZADOR") ? "true" : "false"
 );
-localStorage.removeItem("tipoUsuario");
+localStorage.removeItem("uxmal:tipoUsuario");
 
 const sesionActiva = {
 datos:{
@@ -2024,7 +2024,7 @@ inicio: Date.now()
 };
 
 localStorage.setItem(
-"sesionActiva",
+"uxmal:sesionActiva",
 JSON.stringify(sesionActiva)
 );
 
@@ -2055,19 +2055,81 @@ async function administrarUsuarios(){
  const create=document.getElementById('viewerCreate');
  let users=[],busy=false;
  const ask=options=>Swal.fire(Object.assign({confirmButtonText:'Aceptar',cancelButtonText:'Cancelar',confirmButtonColor:'#17354e',showCancelButton:true},options));
+ // Contraseñas generadas exclusivamente en el navegador con aleatoriedad criptográfica.
+ function sugerirClave(){
+  if(!window.crypto?.getRandomValues)throw Error('El navegador no permite generar una contraseña segura.');
+  const grupos=['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnpqrstuvwxyz','23456789','!@#$%*-_+='];
+  const alfabeto=grupos.join('');
+  const buffer=new Uint32Array(1);
+  function indice(n){
+   const limite=Math.floor(4294967296/n)*n;
+   do{window.crypto.getRandomValues(buffer);}while(buffer[0]>=limite);
+   return buffer[0]%n;
+  }
+  const clave=grupos.map(g=>g[indice(g.length)]);
+  while(clave.length<20)clave.push(alfabeto[indice(alfabeto.length)]);
+  for(let i=clave.length-1;i>0;i--){const j=indice(i+1);[clave[i],clave[j]]=[clave[j],clave[i]];}
+  return clave.join('');
+ }
+ async function solicitarCredenciales(accion,u){
+  const alta=accion==='crear';
+  const r=await ask({
+   title:alta?'Crear usuario':'Restablecer contraseña',
+   confirmButtonText:alta?'Crear usuario':'Guardar contraseña',
+   html:
+    '<div class="uxmal-user-form" style="text-align:left;display:grid;gap:12px">'+
+    (alta?
+     '<div><label for="uxUserName" style="display:block;font-weight:600;margin-bottom:5px">Nombre del usuario</label>'+
+     '<input id="uxUserName" type="text" autocomplete="off" maxlength="100" class="swal2-input" placeholder="Nombre completo" style="box-sizing:border-box;width:100%;margin:0;height:42px;font-size:16px"></div>'+
+     '<div><label for="uxUserRole" style="display:block;font-weight:600;margin-bottom:5px">Tipo de acceso</label>'+
+     '<select id="uxUserRole" class="swal2-select" style="box-sizing:border-box;width:100%;margin:0;height:42px;font-size:16px">'+
+     '<option value="VISUALIZADOR" selected>Visualizador</option>'+
+     '<option value="ANALISTA">Analista</option><option value="COORDINADOR">Coordinador</option><option value="HSE">HS&amp;E</option></select>'+
+     '<div style="font-size:12px;color:#526679;margin-top:4px">El área se asigna automáticamente.</div></div>'
+     :'')+
+    '<div><label for="uxUserPassword" style="display:block;font-weight:600;margin-bottom:5px">Contraseña sugerida</label>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+    '<input id="uxUserPassword" type="text" autocomplete="new-password" spellcheck="false" autocapitalize="none" maxlength="72" class="swal2-input" style="box-sizing:border-box;flex:1;min-width:0;width:100%;margin:0;height:42px;font:15px monospace">'+
+    '<button id="uxUserRegenerate" type="button" style="padding:10px 12px;background:#e8eef4;color:#17354e;border:1px solid #ccd8e3;border-radius:7px;cursor:pointer">Otra</button></div>'+
+    '<div style="font-size:12px;color:#526679;margin-top:5px">Puedes usar la sugerencia o cambiarla (mínimo 16 caracteres).</div></div></div>',
+   focusConfirm:false,
+   didOpen:()=>{
+    const popup=Swal.getPopup();
+    const password=popup.querySelector('#uxUserPassword');
+    password.value=sugerirClave();
+    popup.querySelector('#uxUserRegenerate').onclick=()=>{password.value=sugerirClave();};
+    if(alta)popup.querySelector('#uxUserName').focus();
+   },
+   preConfirm:()=>{
+    const popup=Swal.getPopup();
+    const password=popup.querySelector('#uxUserPassword').value;
+    if(password.length<16||new TextEncoder().encode(password).length>72){
+     Swal.showValidationMessage('Usa al menos 16 caracteres y un máximo de 72 bytes.');return false;
+    }
+    if(!alta)return {password};
+    const nombre=popup.querySelector('#uxUserName').value.trim().replace(/\s+/g,' ');
+    const rol=popup.querySelector('#uxUserRole').value;
+    if(nombre.length<3||nombre.length>100){Swal.showValidationMessage('Escribe un nombre de 3 a 100 caracteres.');return false;}
+    if(!['VISUALIZADOR','ANALISTA','COORDINADOR','HSE'].includes(rol)){Swal.showValidationMessage('Selecciona un tipo de acceso válido.');return false;}
+    return {nombre,rol,password};
+   }
+  });
+  return r.isConfirmed?r.value:null;
+ }
+
  function render(){
   rows.replaceChildren();
   const q=search.value.toLowerCase().trim();
-  const filtered=users.filter(u=>String(u.nombre+' '+u.email).toLowerCase().includes(q)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+  const filtered=users.filter(u=>String(u.nombre+' '+u.email+' '+(u.rol||'')).toLowerCase().includes(q)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   document.getElementById('viewerTotal').textContent=users.length;
   document.getElementById('viewerActive').textContent=users.filter(u=>!u.bloqueado).length;
   document.getElementById('viewerBlocked').textContent=users.filter(u=>u.bloqueado).length;
   for(const u of filtered){
    const tr=document.createElement('tr');
-   for(const [i,value] of [u.nombre,u.bloqueado?'Bloqueado':'Activo',u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-MX'):'Sin acceso'].entries()){
+   for(const [i,value] of [u.nombre,({ANALISTA:'Analista',VISUALIZADOR:'Visualizador',COORDINADOR:'Coordinador',HSE:'HS&E'}[u.rol]||u.rol||'—'),u.bloqueado?'Bloqueado':'Activo',u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-MX'):'Sin acceso'].entries()){
     const td=document.createElement('td');td.textContent=value||'—';
     if(i===0)td.title=u.email||'';
-    if(i===1)td.className=u.bloqueado?'viewerBlocked':'viewerActive';
+    if(i===2)td.className=u.bloqueado?'viewerBlocked':'viewerActive';
     tr.append(td);
    }
    const td=document.createElement('td');
@@ -2081,7 +2143,7 @@ async function administrarUsuarios(){
   status.textContent=filtered.length+' de '+users.length+' usuarios';
  }
  async function load(){
-  status.textContent='Consultando usuarios…';create.disabled=true;rows.replaceChildren();
+  status.textContent='Consultando usuarios…';users=[];create.disabled=true;rows.replaceChildren();
   try{const result=await UXAuth.manageUsers({action:'listar'});users=result.usuarios;render();create.disabled=false;}
   catch(e){status.textContent='No se pudo consultar: '+e.message;}
  }
@@ -2090,15 +2152,13 @@ async function administrarUsuarios(){
   busy=true;create.disabled=true;render();dialog.close();
   try{
    const body={action:accion,id:u?.id};
-   if(['crear','editar'].includes(accion)){
-    const r=await ask({title:'Nombre del usuario',input:'text',inputValue:u?.nombre||'',inputValidator:v=>v.trim().length<3||v.trim().length>100?'Escribe entre 3 y 100 caracteres':undefined});if(!r.isConfirmed)return;body.nombre=r.value;
-   }
-   if(accion==='crear'){
-    const rr=await ask({title:'Rol del usuario',input:'select',inputOptions:{ANALISTA:'Analista',COORDINADOR:'Coordinador',HSE:'HS&E',VISUALIZADOR:'Visualizador'},inputValue:'VISUALIZADOR'});
-    if(!rr.isConfirmed)return;body.rol=rr.value;
-   }
-   if(['crear','restablecer'].includes(accion)){
-    const r=await ask({title:'Contraseña nueva',input:'password',inputValidator:v=>v.length<16||v.length>72?'Usa entre 16 y 72 caracteres':undefined});if(!r.isConfirmed)return;body.password=r.value;
+   if(accion==='crear'||accion==='restablecer'){
+    const campos=await solicitarCredenciales(accion,u);
+    if(!campos)return;
+    Object.assign(body,campos);
+   }else if(accion==='editar'){
+    const r=await ask({title:'Nombre del usuario',input:'text',inputValue:u?.nombre||'',inputValidator:v=>v.trim().length<3||v.trim().length>100?'Escribe entre 3 y 100 caracteres':undefined});
+    if(!r.isConfirmed)return;body.nombre=r.value;
    }
    if(['eliminar','bloquear','reactivar'].includes(accion)){
     const r=await ask({title:accion==='eliminar'?'¿Eliminar definitivamente?':accion==='bloquear'?'¿Bloquear usuario?':'¿Reactivar usuario?',text:u.nombre,icon:'warning'});if(!r.isConfirmed)return;body.confirmar=accion==='eliminar';
@@ -2230,7 +2290,7 @@ function inicializarPortal(){
   if(fechaEl) fechaEl.value = fechaFormateada;
 
   let usuario = null;
-  try { usuario = localStorage.getItem("usuarioPortal"); } catch (e) { usuario = null; }
+  try { usuario = localStorage.getItem("uxmal:usuarioPortal"); } catch (e) { usuario = null; }
   if(usuario && UXAuth.profile()){
     mostrarHome(usuario);
   }else{
@@ -2989,11 +3049,11 @@ html.UXMAL-session-pending body:has(#loginBox:not(.hidden))::before,html.UXMAL-s
 @media(max-width:600px){#viewerPanel{padding:12px}#viewerPanel .viewerStats div{padding:6px}#viewerPanel h2{font-size:18px}}
 </style>
 <dialog id="viewerPanel" aria-labelledby="viewerTitle">
- <div class="viewerHead"><div><h2 id="viewerTitle">Administración de visualizadores</h2><p>Gestión de usuarios, accesos y contraseñas</p></div><button type="button" id="viewerClose">Cerrar</button></div>
- <div class="viewerToolbar"><input id="viewerSearch" type="search" placeholder="Buscar visualizador…" aria-label="Buscar visualizador"><button type="button" id="viewerRefresh">Actualizar</button><button type="button" id="viewerCreate">+ Crear usuario</button></div>
+ <div class="viewerHead"><div><h2 id="viewerTitle">Administración de usuarios</h2><p>Gestión de usuarios, accesos y contraseñas</p></div><button type="button" id="viewerClose">Cerrar</button></div>
+ <div class="viewerToolbar"><input id="viewerSearch" type="search" placeholder="Buscar usuario…" aria-label="Buscar usuario"><button type="button" id="viewerRefresh">Actualizar</button><button type="button" id="viewerCreate">+ Crear usuario</button></div>
  <div class="viewerStats"><div>Registrados<strong id="viewerTotal">—</strong></div><div>Activos<strong id="viewerActive">—</strong></div><div>Bloqueados<strong id="viewerBlocked">—</strong></div></div>
  <p id="viewerStatus" role="status"></p>
- <div class="viewerTable"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead><tbody id="viewerRows"></tbody></table></div>
+ <div class="viewerTable"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead><tbody id="viewerRows"></tbody></table></div>
 </dialog>
 <style>
 #homeBox #homeAdminUsersSection {
